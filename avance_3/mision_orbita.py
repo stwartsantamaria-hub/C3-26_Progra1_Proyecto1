@@ -2,10 +2,11 @@
 # Archivo: mision_orbita.py
 # Curso: SOFT-01 Principios de Programación 1 - Sección SCV6
 # Integrantes: Stwart Santamaria Artavia
-# Fecha: 23/11/2026
-# Versión: 2.0
-# Descripción: Sistema integrado Misión Órbita (Componentes A, B, C y D:
-#              Preparación, Viaje de ida, Exploración científica y Regreso).
+# Fecha: 30/11/2026
+# Versión: 3.0
+# Descripción: Sistema integrado Misión Órbita (Componentes A, B, C, D, E y F:
+#              Preparación, Viaje de ida, Exploración científica, Regreso,
+#              Historial e Informe final y Control de múltiples misiones).
 # ==============================================================================
 
 # --- DECLARACIÓN DE CONSTANTES ---
@@ -379,12 +380,91 @@ def viajar_de_regreso(recursos, dias_viaje, tripulantes):
 
 
 # ==============================================================================
-# CONTROL DE MISIÓN Y PROGRAMA PRINCIPAL
+# COMPONENTE E: HISTORIAL E INFORME FINAL
+# ==============================================================================
+
+def registrar_mision(historial, mision):
+    """Agrega una fila de misión a la matriz historial."""
+    historial.append(mision)
+
+
+def mostrar_historial(historial):
+    """Muestra el detalle de todas las misiones registradas en el historial."""
+    print("=== HISTORIAL DE MISIONES ===")
+    if len(historial) == 0:
+        print("No hay misiones registradas.")
+    else:
+        for indice in range(len(historial)):
+            numero_mision = historial[indice][MIS_NUMERO]
+            nombre_mision = historial[indice][MIS_NOMBRE]
+            destino_mision = historial[indice][MIS_DESTINO]
+            resultado_mision = historial[indice][MIS_RESULTADO]
+            puntos_mision = historial[indice][MIS_PUNTOS]
+            print(
+                "Misión #" + str(numero_mision) +
+                " | Nombre: " + nombre_mision +
+                " | Destino: " + destino_mision +
+                " | Resultado: " + resultado_mision +
+                " | Puntos: " + str(puntos_mision)
+            )
+
+
+def contar_por_resultado(historial, resultado):
+    """Cuenta cuántas misiones en historial coinciden con un resultado dado."""
+    cantidad_resultado = 0
+    for indice in range(len(historial)):
+        if historial[indice][MIS_RESULTADO] == resultado:
+            cantidad_resultado = cantidad_resultado + 1
+    return cantidad_resultado
+
+
+def mision_mas_exitosa(historial):
+    """Identifica y retorna la fila de la misión con mayor puntaje científico."""
+    indice_mejor = 0
+    mayor_puntaje = historial[0][MIS_PUNTOS]
+    
+    for indice in range(1, len(historial)):
+        if historial[indice][MIS_PUNTOS] > mayor_puntaje:
+            mayor_puntaje = historial[indice][MIS_PUNTOS]
+            indice_mejor = indice
+            
+    return historial[indice_mejor]
+
+
+def mostrar_informe(historial):
+    """Genera el informe consolidado de todas las misiones ejecutadas."""
+    print("")
+    print("==========================================")
+    print("       INFORME FINAL DE OPERACIONES       ")
+    print("==========================================")
+    mostrar_historial(historial)
+    
+    total_misiones = len(historial)
+    print("Total de misiones registradas:", total_misiones)
+    
+    print("Desglose por resultado:")
+    for indice in range(len(RESULTADOS)):
+        estado_resultado = RESULTADOS[indice]
+        cantidad_estado = contar_por_resultado(historial, estado_resultado)
+        print("- " + estado_resultado + ": " + str(cantidad_estado))
+        
+    if total_misiones > 0:
+        mejor_mision = mision_mas_exitosa(historial)
+        print(
+            "Misión más exitosa: Misión #" + str(mejor_mision[MIS_NUMERO]) +
+            " (" + mejor_mision[MIS_NOMBRE] + ") - " +
+            str(mejor_mision[MIS_PUNTOS]) + " puntos"
+        )
+
+
+# ==============================================================================
+# COMPONENTE F: CONTROL DE MISIÓN Y PROGRAMA PRINCIPAL
 # ==============================================================================
 
 def ejecutar_mision(numero):
     """Controla las fases de planificación, autorización, viaje, exploración y regreso."""
-    print("=== PLANIFICACIÓN ===")
+    print("")
+    print("=== PLANIFICACIÓN (MISIÓN #" + str(numero) + ") ===")
     nombre_mision = input("Nombre de la misión: ")
     tripulantes = int(input("Cantidad de tripulantes: "))
     mostrar_destinos()
@@ -426,8 +506,25 @@ def ejecutar_mision(numero):
 
 
 def main():
-    """Punto de entrada principal del sistema Misión Órbita."""
-    ejecutar_mision(1)
+    """Punto de entrada principal que permite gestionar múltiples misiones."""
+    print("==========================================")
+    print("        SISTEMA INTEGRADO MISIÓN ÓRBITA   ")
+    print("==========================================")
+    historial = []
+    numero_mision = 1
+    continuar_programa = True
+    
+    while continuar_programa:
+        mision_actual = ejecutar_mision(numero_mision)
+        registrar_mision(historial, mision_actual)
+        
+        respuesta_usuario = input("¿Desea planificar otra misión? (s/n): ").strip().lower()
+        if respuesta_usuario == "s":
+            numero_mision = numero_mision + 1
+        else:
+            continuar_programa = False
+            
+    mostrar_informe(historial)
 
 
 main()
