@@ -3,10 +3,10 @@
 # Curso: SOFT-01 Principios de Programación 1 - Sección SCV6
 # Integrantes: Stwart Santamaria Artavia
 # Fecha: 30/11/2026
-# Versión: 3.0
+# Versión: 4.0
 # Descripción: Sistema integrado Misión Órbita (Componentes A, B, C, D, E y F:
-#              Preparación, Viaje de ida, Exploración científica, Regreso,
-#              Historial e Informe final y Control de múltiples misiones).
+#              Preparación, Viaje de ida, Exploración con bitácora, Regreso y
+#              supervivencia, Reporte final ordenado y Menú principal).
 # ==============================================================================
 
 # --- DECLARACIÓN DE CONSTANTES ---
@@ -59,7 +59,7 @@ MIS_DESTINO = 2
 MIS_RESULTADO = 3
 MIS_PUNTOS = 4
 
-# Constantes numéricas de fórmulas
+# Constantes numéricas de fórmulas y reglas del sistema
 CANTIDAD_TRAYECTOS = 2
 CONSUMO_COMBUSTIBLE_DIARIO = 8
 CONSUMO_OXIGENO_DIARIO_TRIPULANTE = 2
@@ -72,13 +72,19 @@ ENERGIA_EXPLORACION = 10
 PROVISIONES_ADICIONALES = 3
 MARGEN_MINIMO_COMBUSTIBLE = 10
 
+NOMBRE_ACTIVIDAD_MUESTRA = "Recolectar muestra"
+DESTINO_NO_PLANIFICADO = "Ninguno"
+OPCION_PLANIFICAR = 1
+OPCION_HISTORIAL = 2
+OPCION_SALIR = 3
+
 
 # ==============================================================================
 # COMPONENTE A: PREPARACIÓN Y AUTORIZACIÓN
 # ==============================================================================
 
 def mostrar_destinos():
-    """Muestra la lista numerada de destinos disponibles y sus días de ida."""
+    """Muestra la lista numerada de destinos disponibles y su duración de ida."""
     print("Destinos disponibles:")
     for indice in range(len(DESTINOS)):
         nombre_destino = DESTINOS[indice][DES_NOMBRE]
@@ -90,41 +96,36 @@ def leer_recursos():
     """Solicita las cantidades disponibles de cada recurso y devuelve una lista."""
     disponibles = []
     for nombre_recurso in RECURSOS:
-        cantidad_recurso = int(input("Cantidad disponible de " + nombre_recurso + ": "))
-        disponibles.append(cantidad_recurso)
+        cantidad = int(input("Cantidad disponible de " + nombre_recurso + ": "))
+        disponibles.append(cantidad)
     return disponibles
 
 
 def calcular_requeridos(dias_viaje, tripulantes):
     """Calcula los recursos mínimos requeridos para ida, exploración y regreso."""
-    combustible_requerido = (dias_viaje * CONSUMO_COMBUSTIBLE_DIARIO * CANTIDAD_TRAYECTOS) + RESERVA_COMBUSTIBLE
-    oxigeno_requerido = (dias_viaje * CANTIDAD_TRAYECTOS * CONSUMO_OXIGENO_DIARIO_TRIPULANTE * tripulantes) + OXIGENO_EMERGENCIA
-    energia_requerida = (dias_viaje * CONSUMO_ENERGIA_DIARIA * CANTIDAD_TRAYECTOS) + ENERGIA_EXPLORACION
-    provisiones_requeridas = (dias_viaje * tripulantes * CANTIDAD_TRAYECTOS) + PROVISIONES_ADICIONALES
-    
-    requeridos = [
-        combustible_requerido,
-        oxigeno_requerido,
-        energia_requerida,
-        provisiones_requeridas
-    ]
+    combustible_req = (dias_viaje * CONSUMO_COMBUSTIBLE_DIARIO * CANTIDAD_TRAYECTOS) + RESERVA_COMBUSTIBLE
+    oxigeno_req = (dias_viaje * CANTIDAD_TRAYECTOS * CONSUMO_OXIGENO_DIARIO_TRIPULANTE * tripulantes) + OXIGENO_EMERGENCIA
+    energia_req = (dias_viaje * CONSUMO_ENERGIA_DIARIA * CANTIDAD_TRAYECTOS) + ENERGIA_EXPLORACION
+    provisiones_req = (dias_viaje * tripulantes * CANTIDAD_TRAYECTOS) + PROVISIONES_ADICIONALES
+
+    requeridos = [combustible_req, oxigeno_req, energia_req, provisiones_req]
     return requeridos
 
 
 def mostrar_resumen(nombre_mision, nombre_destino, dias_viaje, tripulantes, disponibles, requeridos):
-    """Muestra el resumen comparativo de recursos y evalúa el margen de combustible."""
+    """Muestra el resumen comparativo de recursos y el margen de combustible."""
     print("Misión:", nombre_mision)
     print("Destino:", nombre_destino)
     print("Duración del viaje de ida:", dias_viaje, "días")
     print("Tripulantes:", tripulantes)
-    
+
     for indice in range(len(RECURSOS)):
         nombre_recurso = RECURSOS[indice].capitalize()
         print(nombre_recurso + ": disponible " + str(disponibles[indice]) + " | requerido " + str(requeridos[indice]))
-        
+
     margen_combustible = disponibles[COMBUSTIBLE] - requeridos[COMBUSTIBLE]
     print("Margen adicional de combustible:", margen_combustible, "unidades")
-    
+
     if margen_combustible < MARGEN_MINIMO_COMBUSTIBLE:
         print("Advertencia: el margen adicional de combustible es bajo.")
 
@@ -143,7 +144,7 @@ def autorizar_lanzamiento(disponibles, requeridos):
 # ==============================================================================
 
 def calcular_consumo_diario(tripulantes):
-    """Calcula el consumo diario de cada recurso según los tripulantes."""
+    """Calcula el consumo diario de cada recurso según la cantidad de tripulantes."""
     consumo = [
         CONSUMO_COMBUSTIBLE_DIARIO,
         CONSUMO_OXIGENO_DIARIO_TRIPULANTE * tripulantes,
@@ -154,7 +155,7 @@ def calcular_consumo_diario(tripulantes):
 
 
 def viajar_al_destino(recursos, dias_viaje, tripulantes):
-    """Descuenta directamente los recursos consumidos durante el viaje de ida."""
+    """Descuenta directamente los recursos consumidos en el viaje de ida."""
     consumo = calcular_consumo_diario(tripulantes)
     for indice in range(len(RECURSOS)):
         recursos[indice] = recursos[indice] - (consumo[indice] * dias_viaje)
@@ -175,7 +176,7 @@ def simular_trayecto(recursos, dias, tripulantes):
     consumo = calcular_consumo_diario(tripulantes)
     dias_completados = 0
     puede_continuar = True
-    
+
     while dias_completados < dias and puede_continuar:
         if recursos_alcanzan(recursos, consumo):
             for indice in range(len(RECURSOS)):
@@ -190,12 +191,12 @@ def simular_trayecto(recursos, dias, tripulantes):
             )
         else:
             puede_continuar = False
-            
+
     return dias_completados
 
 
 def mostrar_recursos(recursos):
-    """Muestra las unidades restantes de cada recurso."""
+    """Muestra las unidades restantes de cada recurso en formato de lista."""
     print("Recursos restantes:")
     for indice in range(len(RECURSOS)):
         nombre_recurso = RECURSOS[indice].capitalize()
@@ -203,328 +204,297 @@ def mostrar_recursos(recursos):
 
 
 # ==============================================================================
-# COMPONENTE C: EXPLORACIÓN CIENTÍFICA Y BITÁCORA
+# COMPONENTE C: EXPLORACIÓN CON BITÁCORA
 # ==============================================================================
 
-def mostrar_actividades():
+def mostrar_menu_actividades():
     """Muestra las actividades científicas disponibles y la opción de finalizar."""
-    print("Actividades científicas disponibles:")
     for indice in range(len(ACTIVIDADES)):
-        nombre_actividad = ACTIVIDADES[indice][ACT_NOMBRE]
-        costo_combustible = ACTIVIDADES[indice][ACT_COMBUSTIBLE]
-        costo_energia = ACTIVIDADES[indice][ACT_ENERGIA]
-        costo_provisiones = ACTIVIDADES[indice][ACT_PROVISIONES]
-        puntos_actividad = ACTIVIDADES[indice][ACT_PUNTOS]
-        print(
-            str(indice + 1) + ". " + nombre_actividad +
-            " (Combustible: " + str(costo_combustible) +
-            ", Energía: " + str(costo_energia) +
-            ", Provisiones: " + str(costo_provisiones) +
-            ", Puntos: " + str(puntos_actividad) + ")"
-        )
+        print(str(indice + 1) + ". " + ACTIVIDADES[indice][ACT_NOMBRE])
     print(str(len(ACTIVIDADES) + 1) + ". Finalizar exploración")
 
 
-def actividad_viable(recursos, indice_actividad):
-    """Verifica si los recursos actuales cubren el costo de la actividad."""
-    costo_combustible = ACTIVIDADES[indice_actividad][ACT_COMBUSTIBLE]
-    costo_energia = ACTIVIDADES[indice_actividad][ACT_ENERGIA]
-    costo_provisiones = ACTIVIDADES[indice_actividad][ACT_PROVISIONES]
-    
-    viable = True
-    if recursos[COMBUSTIBLE] < costo_combustible:
-        viable = False
-    if recursos[ENERGIA] < costo_energia:
-        viable = False
-    if recursos[PROVISIONES] < costo_provisiones:
-        viable = False
-    return viable
-
-
-def ejecutar_actividad(recursos, indice_actividad):
-    """Descuenta de recursos los costos de la actividad ejecutada."""
-    recursos[COMBUSTIBLE] = recursos[COMBUSTIBLE] - ACTIVIDADES[indice_actividad][ACT_COMBUSTIBLE]
-    recursos[ENERGIA] = recursos[ENERGIA] - ACTIVIDADES[indice_actividad][ACT_ENERGIA]
-    recursos[PROVISIONES] = recursos[PROVISIONES] - ACTIVIDADES[indice_actividad][ACT_PROVISIONES]
-
-
-def registrar_actividad(bitacora, numero_actividad, nombre_actividad, puntos):
-    """Agrega una nueva fila a la matriz bitacora con los datos de la actividad."""
-    registro = [numero_actividad, nombre_actividad, puntos]
-    bitacora.append(registro)
-
-
-def mostrar_bitacora(bitacora):
-    """Despliega todas las actividades registradas en la bitácora."""
-    print("=== BITÁCORA DE EXPLORACIÓN ===")
-    if len(bitacora) == 0:
-        print("No se registraron actividades científicas.")
-    else:
-        for indice in range(len(bitacora)):
-            numero_registro = bitacora[indice][BIT_NUMERO]
-            nombre_actividad = bitacora[indice][BIT_ACTIVIDAD]
-            puntos_registro = bitacora[indice][BIT_PUNTOS]
-            print(str(numero_registro) + ". " + nombre_actividad + " - " + str(puntos_registro) + " puntos")
-
-
-def calcular_puntos(bitacora):
-    """Suma y retorna los puntos científicos acumulados en la bitácora."""
-    puntos_totales = 0
-    for indice in range(len(bitacora)):
-        puntos_totales = puntos_totales + bitacora[indice][BIT_PUNTOS]
-    return puntos_totales
-
-
 def explorar(recursos):
-    """Gestiona el ciclo interactivo de exploración científica en superficie."""
+    """Gestiona el ciclo de exploración en superficie y construye la bitácora."""
     bitacora = []
-    numero_actividad = 1
     opcion_finalizar = len(ACTIVIDADES) + 1
     explorando = True
-    
+
     while explorando:
-        mostrar_actividades()
-        opcion_actividad = int(input("Seleccione una actividad: "))
-        
-        if opcion_actividad == opcion_finalizar:
+        mostrar_menu_actividades()
+        opcion = int(input("Seleccione una actividad: "))
+
+        if opcion == opcion_finalizar:
+            print("Exploración finalizada por la tripulación.")
             explorando = False
-        elif opcion_actividad < 1 or opcion_actividad > len(ACTIVIDADES):
-            print("Opción de actividad no válida.")
+        elif opcion < 1 or opcion > len(ACTIVIDADES):
+            print("Opción no válida.")
         else:
-            indice_actividad = opcion_actividad - 1
-            if actividad_viable(recursos, indice_actividad):
-                ejecutar_actividad(recursos, indice_actividad)
-                nombre_actividad = ACTIVIDADES[indice_actividad][ACT_NOMBRE]
-                puntos_actividad = ACTIVIDADES[indice_actividad][ACT_PUNTOS]
-                registrar_actividad(bitacora, numero_actividad, nombre_actividad, puntos_actividad)
-                numero_actividad = numero_actividad + 1
-                print("Actividad ejecutada:", nombre_actividad)
-                mostrar_recursos(recursos)
+            indice_act = opcion - 1
+            costo_combustible = ACTIVIDADES[indice_act][ACT_COMBUSTIBLE]
+            costo_energia = ACTIVIDADES[indice_act][ACT_ENERGIA]
+            costo_provisiones = ACTIVIDADES[indice_act][ACT_PROVISIONES]
+
+            if (
+                recursos[COMBUSTIBLE] >= costo_combustible
+                and recursos[ENERGIA] >= costo_energia
+                and recursos[PROVISIONES] >= costo_provisiones
+            ):
+                recursos[COMBUSTIBLE] = recursos[COMBUSTIBLE] - costo_combustible
+                recursos[ENERGIA] = recursos[ENERGIA] - costo_energia
+                recursos[PROVISIONES] = recursos[PROVISIONES] - costo_provisiones
+
+                nombre_actividad = ACTIVIDADES[indice_act][ACT_NOMBRE]
+                puntos_actividad = ACTIVIDADES[indice_act][ACT_PUNTOS]
+                numero_registro = len(bitacora) + 1
+                bitacora.append([numero_registro, nombre_actividad, puntos_actividad])
+
+                print("Actividad realizada: " + nombre_actividad + ". Puntos obtenidos: " + str(puntos_actividad))
             else:
-                print("Recursos insuficientes para realizar esta actividad.")
-                
+                print("Recursos insuficientes para realizar la actividad. La exploración finaliza.")
+                explorando = False
+
     return bitacora
 
 
+def contar_actividad(bitacora, nombre_actividad):
+    """Cuenta cuántas veces se realizó una actividad específica en la bitácora."""
+    cantidad = 0
+    for fila in bitacora:
+        if fila[BIT_ACTIVIDAD] == nombre_actividad:
+            cantidad = cantidad + 1
+    return cantidad
+
+
+def calcular_puntos(bitacora):
+    """Suma y devuelve el total de puntos científicos obtenidos en la bitácora."""
+    total_puntos = 0
+    for fila in bitacora:
+        total_puntos = total_puntos + fila[BIT_PUNTOS]
+    return total_puntos
+
+
+def mostrar_resumen_exploracion(bitacora, recursos):
+    """Muestra las métricas consolidadas de la exploración y los recursos restantes."""
+    print("Actividades realizadas:", len(bitacora))
+    print("Muestras recolectadas:", contar_actividad(bitacora, NOMBRE_ACTIVIDAD_MUESTRA))
+    print("Puntos científicos:", calcular_puntos(bitacora))
+    mostrar_recursos(recursos)
+
+
 # ==============================================================================
-# COMPONENTE D: VIAJE DE REGRESO Y SUPERVIVENCIA
+# COMPONENTE D: REGRESO Y SUPERVIVENCIA
 # ==============================================================================
 
-def calcular_dias_supervivencia(recursos, tripulantes):
-    """Calcula cuántos días completos puede sobrevivir la tripulación con recursos vitales."""
-    consumo_diario = calcular_consumo_diario(tripulantes)
-    dias_oxigeno = recursos[OXIGENO] // consumo_diario[OXIGENO]
-    dias_energia = recursos[ENERGIA] // consumo_diario[ENERGIA]
-    dias_provisiones = recursos[PROVISIONES] // consumo_diario[PROVISIONES]
-    
-    dias_minimos = dias_oxigeno
-    if dias_energia < dias_minimos:
-        dias_minimos = dias_energia
-    if dias_provisiones < dias_minimos:
-        dias_minimos = dias_provisiones
-        
-    return dias_minimos
+def puede_regresar(recursos, dias_viaje):
+    """Determina si el combustible actual alcanza para cubrir el viaje de regreso."""
+    combustible_necesario = dias_viaje * CONSUMO_COMBUSTIBLE_DIARIO
+    suficiente = recursos[COMBUSTIBLE] >= combustible_necesario
+    return suficiente
 
 
-def identificar_recurso_critico(recursos, tripulantes):
-    """Identifica cuál recurso vital se agota primero (menor autonomía en días)."""
-    consumo_diario = calcular_consumo_diario(tripulantes)
-    dias_oxigeno = recursos[OXIGENO] // consumo_diario[OXIGENO]
-    dias_energia = recursos[ENERGIA] // consumo_diario[ENERGIA]
-    dias_provisiones = recursos[PROVISIONES] // consumo_diario[PROVISIONES]
-    
-    dias_minimos = dias_oxigeno
-    recurso_critico = RECURSOS_VITALES[0]
-    
-    if dias_energia < dias_minimos:
-        dias_minimos = dias_energia
-        recurso_critico = RECURSOS_VITALES[1]
-        
-    if dias_provisiones < dias_minimos:
-        dias_minimos = dias_provisiones
-        recurso_critico = RECURSOS_VITALES[2]
-        
-    return recurso_critico
+def calcular_supervivencia(recursos, tripulantes):
+    """Calcula los días completos de supervivencia por cada recurso vital."""
+    dias_oxigeno = recursos[OXIGENO] // (tripulantes * CONSUMO_OXIGENO_DIARIO_TRIPULANTE)
+    dias_energia = recursos[ENERGIA] // CONSUMO_ENERGIA_DIARIA
+    dias_provisiones = recursos[PROVISIONES] // (tripulantes * CONSUMO_PROVISIONES_DIARIAS_TRIPULANTE)
+
+    dias_por_recurso = [dias_oxigeno, dias_energia, dias_provisiones]
+    return dias_por_recurso
 
 
-def evaluar_varados(recursos, tripulantes):
-    """Muestra la autonomía de supervivencia y el recurso vital crítico si quedan varados."""
-    dias_supervivencia = calcular_dias_supervivencia(recursos, tripulantes)
-    recurso_critico = identificar_recurso_critico(recursos, tripulantes)
-    print("Días estimados de supervivencia:", dias_supervivencia)
-    print("Recurso vital crítico:", recurso_critico)
+def obtener_limitantes(dias_por_recurso, minimo):
+    """Devuelve una lista con los nombres de los recursos vitales iguales al mínimo."""
+    limitantes = []
+    for indice in range(len(RECURSOS_VITALES)):
+        if dias_por_recurso[indice] == minimo:
+            limitantes.append(RECURSOS_VITALES[indice])
+    return limitantes
 
 
-def clasificar_resultado(dias_completados, dias_viaje):
-    """Determina el estado final de la misión según los días recorridos de regreso."""
-    if dias_completados == dias_viaje:
-        resultado_mision = RESULTADOS[0]
-    elif dias_completados > 0:
-        resultado_mision = RESULTADOS[1]
+def regresar(recursos, dias_viaje, tripulantes):
+    """Ejecuta el retorno a la Tierra o evalúa la supervivencia si quedan varados."""
+    print("=== REGRESO ===")
+    resultado = ""
+
+    if puede_regresar(recursos, dias_viaje):
+        dias_completados = simular_trayecto(recursos, dias_viaje, tripulantes)
+        if dias_completados == dias_viaje:
+            print("La tripulación regresó exitosamente a la Tierra.")
+            mostrar_recursos(recursos)
+            resultado = RESULTADOS[0]
+        else:
+            dia_interrupcion = dias_completados + 1
+            print("El regreso se interrumpió en el día " + str(dia_interrupcion) + ".")
+            consumo = calcular_consumo_diario(tripulantes)
+            for indice in range(len(RECURSOS)):
+                if recursos[indice] < consumo[indice]:
+                    print("Recurso insuficiente:", RECURSOS[indice])
+            print("La tripulación no completó el regreso.")
+            resultado = RESULTADOS[1]
     else:
-        resultado_mision = RESULTADOS[2]
-    return resultado_mision
+        print("La tripulación quedó varada en el destino.")
+        dias_por_recurso = calcular_supervivencia(recursos, tripulantes)
+        for indice in range(len(RECURSOS_VITALES)):
+            print("Días por " + RECURSOS_VITALES[indice] + ": " + str(dias_por_recurso[indice]))
+        minimo = min(dias_por_recurso)
+        limitantes = obtener_limitantes(dias_por_recurso, minimo)
+        print("Supervivencia estimada:", minimo, "días")
+        print("Recurso(s) limitante(s):", ", ".join(limitantes))
+        resultado = RESULTADOS[2]
 
-
-def viajar_de_regreso(recursos, dias_viaje, tripulantes):
-    """Simula el viaje de regreso día a día y evalúa supervivencia si no se completa."""
-    print("=== VIAJE DE REGRESO ===")
-    dias_completados = simular_trayecto(recursos, dias_viaje, tripulantes)
-    resultado_mision = clasificar_resultado(dias_completados, dias_viaje)
-    print("Resultado del regreso:", resultado_mision)
-    
-    if dias_completados < dias_viaje:
-        evaluar_varados(recursos, tripulantes)
-        
-    return resultado_mision
+    return resultado
 
 
 # ==============================================================================
-# COMPONENTE E: HISTORIAL E INFORME FINAL
+# COMPONENTE E: REPORTE FINAL ORDENADO
 # ==============================================================================
 
-def registrar_mision(historial, mision):
-    """Agrega una fila de misión a la matriz historial."""
-    historial.append(mision)
+def obtener_puntos_actividad(fila):
+    """Devuelve los puntos de una fila de la bitácora para ordenamiento."""
+    puntos = fila[BIT_PUNTOS]
+    return puntos
 
 
-def mostrar_historial(historial):
-    """Muestra el detalle de todas las misiones registradas en el historial."""
-    print("=== HISTORIAL DE MISIONES ===")
-    if len(historial) == 0:
-        print("No hay misiones registradas.")
+def ordenar_bitacora(bitacora):
+    """Devuelve una nueva matriz de bitácora ordenada de mayor a menor puntaje."""
+    bitacora_ordenada = sorted(bitacora, key=obtener_puntos_actividad, reverse=True)
+    return bitacora_ordenada
+
+
+def mostrar_reporte(mision, bitacora):
+    """Muestra el reporte final de la misión y su bitácora ordenada por puntaje."""
+    print("=== REPORTE FINAL ===")
+    print("Misión:", mision[MIS_NOMBRE])
+    print("Destino:", mision[MIS_DESTINO])
+    print("Resultado:", mision[MIS_RESULTADO])
+    print("Puntos científicos:", mision[MIS_PUNTOS])
+    print("Bitácora de exploración (de mayor a menor puntaje):")
+
+    if len(bitacora) == 0:
+        print("Sin actividades registradas.")
     else:
-        for indice in range(len(historial)):
-            numero_mision = historial[indice][MIS_NUMERO]
-            nombre_mision = historial[indice][MIS_NOMBRE]
-            destino_mision = historial[indice][MIS_DESTINO]
-            resultado_mision = historial[indice][MIS_RESULTADO]
-            puntos_mision = historial[indice][MIS_PUNTOS]
+        bitacora_ordenada = ordenar_bitacora(bitacora)
+        for fila in bitacora_ordenada:
             print(
-                "Misión #" + str(numero_mision) +
-                " | Nombre: " + nombre_mision +
-                " | Destino: " + destino_mision +
-                " | Resultado: " + resultado_mision +
-                " | Puntos: " + str(puntos_mision)
+                "#" + str(fila[BIT_NUMERO]) + " " +
+                fila[BIT_ACTIVIDAD] + " - " +
+                str(fila[BIT_PUNTOS]) + " puntos"
             )
 
 
-def contar_por_resultado(historial, resultado):
-    """Cuenta cuántas misiones en historial coinciden con un resultado dado."""
-    cantidad_resultado = 0
-    for indice in range(len(historial)):
-        if historial[indice][MIS_RESULTADO] == resultado:
-            cantidad_resultado = cantidad_resultado + 1
-    return cantidad_resultado
-
-
-def mision_mas_exitosa(historial):
-    """Identifica y retorna la fila de la misión con mayor puntaje científico."""
-    indice_mejor = 0
-    mayor_puntaje = historial[0][MIS_PUNTOS]
-    
-    for indice in range(1, len(historial)):
-        if historial[indice][MIS_PUNTOS] > mayor_puntaje:
-            mayor_puntaje = historial[indice][MIS_PUNTOS]
-            indice_mejor = indice
-            
-    return historial[indice_mejor]
-
-
-def mostrar_informe(historial):
-    """Genera el informe consolidado de todas las misiones ejecutadas."""
-    print("")
-    print("==========================================")
-    print("       INFORME FINAL DE OPERACIONES       ")
-    print("==========================================")
-    mostrar_historial(historial)
-    
-    total_misiones = len(historial)
-    print("Total de misiones registradas:", total_misiones)
-    
-    print("Desglose por resultado:")
-    for indice in range(len(RESULTADOS)):
-        estado_resultado = RESULTADOS[indice]
-        cantidad_estado = contar_por_resultado(historial, estado_resultado)
-        print("- " + estado_resultado + ": " + str(cantidad_estado))
-        
-    if total_misiones > 0:
-        mejor_mision = mision_mas_exitosa(historial)
-        print(
-            "Misión más exitosa: Misión #" + str(mejor_mision[MIS_NUMERO]) +
-            " (" + mejor_mision[MIS_NOMBRE] + ") - " +
-            str(mejor_mision[MIS_PUNTOS]) + " puntos"
-        )
-
-
 # ==============================================================================
-# COMPONENTE F: CONTROL DE MISIÓN Y PROGRAMA PRINCIPAL
+# COMPONENTE F: MENÚ PRINCIPAL E HISTORIAL DE MISIONES
 # ==============================================================================
 
 def ejecutar_mision(numero):
-    """Controla las fases de planificación, autorización, viaje, exploración y regreso."""
-    print("")
-    print("=== PLANIFICACIÓN (MISIÓN #" + str(numero) + ") ===")
+    """Coordina el ciclo completo de una misión y devuelve su registro."""
+    print("=== PLANIFICACIÓN ===")
     nombre_mision = input("Nombre de la misión: ")
     tripulantes = int(input("Cantidad de tripulantes: "))
     mostrar_destinos()
     opcion_destino = int(input("Seleccione un destino: "))
-    
+
+    bitacora = []
+
     if opcion_destino < 1 or opcion_destino > len(DESTINOS):
         print("Opción de destino no válida. La misión no puede planificarse.")
-        nombre_destino = "Ninguno"
-        resultado_mision = RESULTADOS[4]
-        puntos_totales = 0
+        nombre_destino = DESTINO_NO_PLANIFICADO
+        resultado = RESULTADOS[4]
+        puntos = 0
     else:
         nombre_destino = DESTINOS[opcion_destino - 1][DES_NOMBRE]
         dias_viaje = DESTINOS[opcion_destino - 1][DES_DIAS]
         recursos = leer_recursos()
         requeridos = calcular_requeridos(dias_viaje, tripulantes)
         mostrar_resumen(nombre_mision, nombre_destino, dias_viaje, tripulantes, recursos, requeridos)
-        
+
         if autorizar_lanzamiento(recursos, requeridos):
             print("Lanzamiento autorizado.")
             print("=== VIAJE DE IDA ===")
             recursos = viajar_al_destino(recursos, dias_viaje, tripulantes)
             print("La nave llegó a", nombre_destino, "en", dias_viaje, "días.")
             mostrar_recursos(recursos)
-            
-            print("=== EXPLORACIÓN CIENTÍFICA ===")
+
+            print("=== EXPLORACIÓN ===")
             bitacora = explorar(recursos)
-            mostrar_bitacora(bitacora)
-            puntos_totales = calcular_puntos(bitacora)
-            print("Puntos científicos obtenidos:", puntos_totales)
-            
-            resultado_mision = viajar_de_regreso(recursos, dias_viaje, tripulantes)
+            mostrar_resumen_exploracion(bitacora, recursos)
+            puntos = calcular_puntos(bitacora)
+
+            resultado = regresar(recursos, dias_viaje, tripulantes)
         else:
             print("Lanzamiento no autorizado. La misión debe ser revisada.")
-            resultado_mision = RESULTADOS[3]
-            puntos_totales = 0
+            resultado = RESULTADOS[3]
+            puntos = 0
 
-    mision = [numero, nombre_mision, nombre_destino, resultado_mision, puntos_totales]
+    mision = [numero, nombre_mision, nombre_destino, resultado, puntos]
+    mostrar_reporte(mision, bitacora)
     return mision
 
 
+def mostrar_menu_principal():
+    """Muestra las opciones del menú principal del sistema."""
+    print("===== MISIÓN ÓRBITA =====")
+    print("1. Planificar y ejecutar una misión")
+    print("2. Ver historial de misiones")
+    print("3. Salir")
+
+
+def obtener_puntos_mision(mision):
+    """Devuelve los puntos de una misión del historial para ordenamiento."""
+    puntos = mision[MIS_PUNTOS]
+    return puntos
+
+
+def ordenar_historial(historial):
+    """Devuelve una nueva matriz de historial ordenada de mayor a menor puntaje."""
+    historial_ordenado = sorted(historial, key=obtener_puntos_mision, reverse=True)
+    return historial_ordenado
+
+
+def linea_mision(mision):
+    """Formatea una fila del historial como una cadena de resumen."""
+    texto = (
+        "#" + str(mision[MIS_NUMERO]) + " " +
+        mision[MIS_NOMBRE] + " | " +
+        mision[MIS_DESTINO] + " | " +
+        mision[MIS_RESULTADO] + " | " +
+        str(mision[MIS_PUNTOS]) + " puntos"
+    )
+    return texto
+
+
+def mostrar_historial(historial):
+    """Muestra el historial de misiones ordenado de mayor a menor puntaje."""
+    print("=== HISTORIAL DE MISIONES ===")
+    if len(historial) == 0:
+        print("No hay misiones registradas.")
+    else:
+        historial_ordenado = ordenar_historial(historial)
+        for mision in historial_ordenado:
+            print(linea_mision(mision))
+
+
 def main():
-    """Punto de entrada principal que permite gestionar múltiples misiones."""
-    print("==========================================")
-    print("        SISTEMA INTEGRADO MISIÓN ÓRBITA   ")
-    print("==========================================")
+    """Controla la ejecución principal y el menú del sistema Misión Órbita."""
     historial = []
-    numero_mision = 1
-    continuar_programa = True
-    
-    while continuar_programa:
-        mision_actual = ejecutar_mision(numero_mision)
-        registrar_mision(historial, mision_actual)
-        
-        respuesta_usuario = input("¿Desea planificar otra misión? (s/n): ").strip().lower()
-        if respuesta_usuario == "s":
-            numero_mision = numero_mision + 1
+    ejecutando = True
+
+    while ejecutando:
+        mostrar_menu_principal()
+        opcion = int(input("Seleccione una opción: "))
+
+        if opcion == OPCION_PLANIFICAR:
+            numero_mision = len(historial) + 1
+            mision = ejecutar_mision(numero_mision)
+            historial.append(mision)
+        elif opcion == OPCION_HISTORIAL:
+            mostrar_historial(historial)
+        elif opcion == OPCION_SALIR:
+            print("Fin del sistema Misión Órbita.")
+            ejecutando = False
         else:
-            continuar_programa = False
-            
-    mostrar_informe(historial)
+            print("Opción no válida.")
 
 
 main()
